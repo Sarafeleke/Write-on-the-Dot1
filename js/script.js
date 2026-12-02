@@ -290,4 +290,55 @@
     hsRestartBar();
     hsSchedule();
   }
+  /* -----------------------------------------------------------------------
+     9. Portfolio carousel (Website Design page)
+     ----------------------------------------------------------------------- */
+  document.querySelectorAll("[data-pf-carousel]").forEach(function (carousel) {
+    var track = carousel.querySelector(".pf-track");
+    var slides = track.querySelectorAll(".pf-slide");
+    var prev = carousel.querySelector(".pf-prev");
+    var next = carousel.querySelector(".pf-next");
+    var dotsWrap = carousel.querySelector(".pf-dots");
+    if (!slides.length) return;
+
+    var step = function () { return slides[0].getBoundingClientRect().width + parseFloat(getComputedStyle(track).columnGap || 0); };
+    var dots = Array.prototype.map.call(slides, function (slide, i) {
+      var dot = document.createElement("button");
+      dot.type = "button";
+      dot.setAttribute("aria-label", "Show project " + (i + 1));
+      dot.addEventListener("click", function () { track.scrollTo({ left: i * step() }); });
+      dotsWrap.appendChild(dot);
+      return dot;
+    });
+    var update = function () {
+      var index = Math.round(track.scrollLeft / step());
+      var max = track.scrollWidth - track.clientWidth - 2;
+      dots.forEach(function (d, i) { d.classList.toggle("is-active", i === index); d.setAttribute("aria-current", i === index ? "true" : "false"); });
+      prev.disabled = track.scrollLeft <= 2;
+      next.disabled = track.scrollLeft >= max;
+    };
+    prev.addEventListener("click", function () { track.scrollBy({ left: -step() }); });
+    next.addEventListener("click", function () { track.scrollBy({ left: step() }); });
+    track.addEventListener("scroll", function () { window.requestAnimationFrame(update); }, { passive: true });
+    window.addEventListener("resize", update);
+    update();
+
+    // Autoplay: advance every data-pf-interval ms, loop at the end, pause on hover/focus
+    var interval = parseInt(carousel.getAttribute("data-pf-interval"), 10);
+    if (!interval || prefersReducedMotion || slides.length < 2) return;
+    var timer = null;
+    var advance = function () {
+      if (track.scrollLeft >= track.scrollWidth - track.clientWidth - 2) track.scrollTo({ left: 0 });
+      else track.scrollBy({ left: step() });
+    };
+    var play = function () { clearInterval(timer); timer = setInterval(advance, interval); };
+    var pause = function () { clearInterval(timer); };
+    carousel.addEventListener("mouseenter", pause);
+    carousel.addEventListener("mouseleave", play);
+    carousel.addEventListener("focusin", pause);
+    carousel.addEventListener("focusout", play);
+    carousel.addEventListener("touchstart", pause, { passive: true });
+    document.addEventListener("visibilitychange", function () { if (document.hidden) pause(); else play(); });
+    play();
+  });
 })();
